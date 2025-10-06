@@ -1,0 +1,37 @@
+services:
+  backend:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      # These override .env so the URLs always point at the host Postgres.
+      DATABASE_URL: postgresql+asyncpg://postgres:root@host.docker.internal:5432/jobos
+      DATABASE_URL_SYNC: postgresql+psycopg2://postgres:root@host.docker.internal:5432/jobos
+      STORAGE_ROOT: /app/storage
+      FRONTEND_ORIGIN: http://localhost:3000
+      DEV_USER_ID: "1"
+    # On Linux, host.docker.internal isn't resolved by default; this line makes it work.
+    # On Windows/Mac Docker Desktop, it already works but the directive is harmless.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./backend:/app
+      - ./storage:/app/storage
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_INTERNAL_URL: http://backend:8000
+    volumes:
+      - ./frontend:/app
+      - frontend_next:/app/.next
+      - frontend_node_modules:/app/node_modules
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+volumes:
+  frontend_next:
+  frontend_node_modules:
